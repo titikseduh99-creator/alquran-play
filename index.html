@@ -165,7 +165,26 @@
         </div>
       </div>
 
-      <!-- Juz 1-30 Selector & Surah List -->
+    </section>
+
+    <!-- SURAH LIST VIEW (STEP 2: PILIH SURAT PENDEK JUZ 30) -->
+    <section id="view-surah" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl p-3 border border-slate-200 shadow-sm">
+        <button id="btn-back-dashboard" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+          <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+          <span>Kembali ke Dashboard</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cache-all" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
+            <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i>
+            <span id="btn-cache-all-text">Simpan Offline (37 Surat)</span>
+          </button>
+          <span id="surah-view-mode-badge" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-bold">
+            Tebak Ayat • Level 2
+          </span>
+        </div>
+      </div>
+
       <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -173,7 +192,7 @@
               <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-600"></i>
               <span>Daftar Surat Juz 30 (37 Surat Lengkap)</span>
             </h2>
-            <p class="text-xs text-slate-500">Surat Al-Balad siap offline; seluruh 37 surat Juz 30 dimuat penuh (full ayat) dari API Al-Quran.</p>
+            <p id="offline-status-text" class="text-xs text-slate-500">Klik "Simpan Offline (37 Surat)" sekali saat ada sinyal agar semua surat Juz 30 bisa dimainkan tanpa internet.</p>
           </div>
           <div class="relative w-full sm:w-56">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -463,10 +482,21 @@
       artiLocked: false
     };
 
+    const CACHE_KEY = 'alquran_play_juz30_cache_v1';
+    let CACHED_SURAHS = {};
     try {
       const savedScore = localStorage.getItem('alquran_play_score');
       if (savedScore) state.score = parseInt(savedScore, 10) || 0;
+      const rawCache = localStorage.getItem(CACHE_KEY);
+      if (rawCache) CACHED_SURAHS = JSON.parse(rawCache) || {};
     } catch (e) {}
+
+    function saveSurahToCache(num, surahObj) {
+      CACHED_SURAHS[num] = surahObj;
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(CACHED_SURAHS));
+      } catch (e) {}
+    }
 
     // ==============================
     // 3. SYNTHESIZED AUDIO (WEB AUDIO API)
@@ -602,7 +632,7 @@
             </span>
             <div class="min-w-0">
               <div class="font-bold text-sm text-slate-800 truncate">${s.name}</div>
-              <div class="text-xs text-slate-500">${s.ayahs} Ayat • Juz ${s.juz}${s.offline ? ' • Offline' : ''}</div>
+              <div class="text-xs text-slate-500">${s.ayahs} Ayat${(s.offline || CACHED_SURAHS[s.number]) ? ' • <span class="text-emerald-600 font-semibold">Offline</span>' : ''}</div>
             </div>
           </div>
           <span class="font-arabic text-lg text-emerald-700 font-bold shrink-0">${s.ar}</span>
@@ -618,6 +648,7 @@
     async function startSurah(surahNumber) {
       state.view = 'play';
       document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-surah').classList.add('hidden');
       document.getElementById('view-play').classList.remove('hidden');
       document.getElementById('play-error').classList.add('hidden');
       document.getElementById('mode-ayat-container').classList.add('hidden');
@@ -629,8 +660,8 @@
 
       const meta = SURAH_CATALOG.find(x => x.number === surahNumber) || { number: surahNumber, name: `Surat ${surahNumber}`, ar: '', juz: 30 };
 
-      if (OFFLINE_SURAHS[surahNumber]) {
-        state.currentSurah = OFFLINE_SURAHS[surahNumber];
+      if (OFFLINE_SURAHS[surahNumber] || CACHED_SURAHS[surahNumber]) {
+        state.currentSurah = OFFLINE_SURAHS[surahNumber] || CACHED_SURAHS[surahNumber];
         initGame();
         return;
       }
@@ -659,7 +690,7 @@
           id: idData.ayahs[idx] ? idData.ayahs[idx].text : ''
         }));
 
-        state.currentSurah = {
+        const surahObj = {
           number: surahNumber,
           name: meta.name,
           arabicName: arData.name,
@@ -668,6 +699,8 @@
           ayahCount: arData.numberOfAyahs,
           ayahs
         };
+        saveSurahToCache(surahNumber, surahObj);
+        state.currentSurah = surahObj;
         document.getElementById('play-loading').classList.add('hidden');
         initGame();
       } catch (err) {
@@ -947,10 +980,11 @@
     // 10. EVENT LISTENERS & INIT
     // ==============================
     document.getElementById('btn-home').addEventListener('click', goHome);
-    document.getElementById('btn-back-home').addEventListener('click', goHome);
+    document.getElementById('btn-back-dashboard').addEventListener('click', goHome);
+    document.getElementById('btn-back-home').addEventListener('click', goSurahList);
     document.getElementById('btn-modal-home').addEventListener('click', () => {
       document.getElementById('modal-complete').classList.add('hidden');
-      goHome();
+      goSurahList();
     });
     document.getElementById('btn-modal-replay').addEventListener('click', () => {
       document.getElementById('modal-complete').classList.add('hidden');
@@ -959,13 +993,26 @@
 
     function goHome() {
       state.view = 'home';
+      document.getElementById('view-surah').classList.add('hidden');
       document.getElementById('view-play').classList.add('hidden');
       document.getElementById('view-home').classList.remove('hidden');
       document.getElementById('header-surah-pill').classList.add('hidden');
+    }
+
+    function goSurahList() {
+      state.view = 'surah';
+      document.getElementById('view-home').classList.add('hidden');
+      document.getElementById('view-play').classList.add('hidden');
+      document.getElementById('view-surah').classList.remove('hidden');
+      document.getElementById('header-surah-pill').classList.add('hidden');
+      document.getElementById('surah-view-mode-badge').textContent =
+        state.mode === 'ayat'
+          ? `Tebak Ayat • Level ${state.level}`
+          : 'Tebak Arti • Juz 30';
       renderHome();
     }
 
-    document.getElementById('btn-quick-play').addEventListener('click', () => startSurah(90));
+    document.getElementById('btn-quick-play').addEventListener('click', goSurahList);
     document.getElementById('btn-fallback-balad').addEventListener('click', () => startSurah(90));
 
     document.querySelectorAll('.mode-btn').forEach(btn => {
@@ -994,6 +1041,64 @@
 
     document.getElementById('surah-search').addEventListener('input', e => {
       state.searchQuery = e.target.value;
+      renderHome();
+    });
+
+    document.getElementById('btn-cache-all').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-cache-all');
+      const label = document.getElementById('btn-cache-all-text');
+      const statusEl = document.getElementById('offline-status-text');
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+      let done = 0;
+      const total = SURAH_CATALOG.length;
+
+      for (const meta of SURAH_CATALOG) {
+        if (OFFLINE_SURAHS[meta.number] || CACHED_SURAHS[meta.number]) {
+          done++;
+          label.textContent = `Menyimpan ${done}/${total}...`;
+          continue;
+        }
+        try {
+          const res = await fetch(`https://api.alquran.cloud/v1/surah/${meta.number}/editions/quran-simple-enhanced,id.indonesian`);
+          if (res.ok) {
+            const json = await res.json();
+            if (json.code === 200 && json.data && json.data.length >= 2) {
+              const arData = json.data[0];
+              const idData = json.data[1];
+              const stripBismillah = (txt) => {
+                const clean = txt.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
+                if (/^بسم\s+(?:الله|ٱلله)\s+(?:الرحمن|ٱلرحمن)\s+(?:الرحيم|ٱلرحيم)/.test(clean)) {
+                  return txt.trim().split(/\s+/).slice(4).join(' ');
+                }
+                return txt;
+              };
+              const ayahs = arData.ayahs.map((a, idx) => ({
+                n: a.numberInSurah,
+                ar: (meta.number !== 1 && a.numberInSurah === 1) ? stripBismillah(a.text) : a.text,
+                id: idData.ayahs[idx] ? idData.ayahs[idx].text : ''
+              }));
+              saveSurahToCache(meta.number, {
+                number: meta.number,
+                name: meta.name,
+                arabicName: arData.name,
+                juz: meta.juz,
+                page: arData.ayahs[0]?.page || '-',
+                ayahCount: arData.numberOfAyahs,
+                ayahs
+              });
+            }
+          }
+        } catch (e) {}
+        done++;
+        label.textContent = `Menyimpan ${done}/${total}...`;
+      }
+
+      btn.disabled = false;
+      btn.classList.remove('opacity-75');
+      const readyCount = SURAH_CATALOG.filter(m => OFFLINE_SURAHS[m.number] || CACHED_SURAHS[m.number]).length;
+      label.textContent = readyCount === total ? 'Semua Siap Offline ✓' : `Tersimpan ${readyCount}/${total}`;
+      statusEl.textContent = `${readyCount} dari ${total} surat Juz 30 sudah tersimpan di perangkat untuk dimainkan offline.`;
       renderHome();
     });
 
