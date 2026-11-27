@@ -121,7 +121,7 @@
           </div>
           <button id="btn-quick-play" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm sm:text-base shadow-md transition-transform active:scale-95">
             <i data-lucide="play" class="w-4 h-4 fill-current"></i>
-            <span>Main Al-Balad</span>
+            <span>Mulai Murojaah</span>
           </button>
         </div>
       </div>
@@ -697,9 +697,17 @@
         const arData = json.data[0];
         const idData = json.data[1];
         // Limit very long surahs to first 20 ayahs per session so gameplay stays snappy
+        const stripBismillah = (txt) => {
+          const clean = txt.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, '');
+          if (/^بسم\s+(?:الله|ٱلله)\s+(?:الرحمن|ٱلرحمن)\s+(?:الرحيم|ٱلرحيم)/.test(clean)) {
+            const parts = txt.trim().split(/\s+/);
+            return parts.slice(4).join(' ');
+          }
+          return txt;
+        };
         const ayahs = arData.ayahs.slice(0, 20).map((a, idx) => ({
           n: a.numberInSurah,
-          ar: a.text.replace(/^بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\s*/, ''),
+          ar: (surahNumber !== 1 && a.numberInSurah === 1) ? stripBismillah(a.text) : a.text,
           id: idData.ayahs[idx] ? idData.ayahs[idx].text : ''
         }));
 
@@ -752,13 +760,13 @@
     function setupTebakAyat(surah) {
       document.getElementById('mushaf-surah-ar').textContent = surah.arabicName;
       document.getElementById('mushaf-surah-meta').textContent = `QS. ${surah.name} • ${surah.ayahCount} Ayat • Juz ${surah.juz}`;
-      document.getElementById('mushaf-bismillah').classList.toggle('hidden', surah.number === 1);
+      document.getElementById('mushaf-bismillah').classList.toggle('hidden', surah.number === 9);
+
+      const ayahs = surah.number === 1 ? surah.ayahs.filter(a => a.n !== 1) : surah.ayahs;
 
       // Build translation panel
       const transList = document.getElementById('translation-list');
-      transList.innerHTML = surah.ayahs.map(a => `<div><span class="font-bold text-emerald-700">${a.n}.</span> ${a.id}</div>`).join('');
-
-      const ayahs = surah.ayahs;
+      transList.innerHTML = ayahs.map(a => `<div><span class="font-bold text-emerald-700">${a.n}.</span> ${a.id}</div>`).join('');
       // Target ayahs to blank: for surah > 10 ayahs, show first half as context and blank second half (like Al-Balad in the video!)
       const startBlankAyah = ayahs.length > 10 ? Math.floor(ayahs.length * 0.55) : 1;
 
