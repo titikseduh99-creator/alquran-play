@@ -116,7 +116,7 @@
             </div>
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Benerin ayat yang suka ketuker!</h1>
             <p class="text-emerald-50/90 text-sm sm:text-base">
-              Latih urutan kata dan letak ayat dalam mushaf secara interaktif. Pilih mode, level, dan surat dari 30 Juz.
+              Latih urutan kata dan letak ayat dalam mushaf secara interaktif. Fokus Juz 30 lengkap (37 surat: An-Naba' – An-Nas).
             </p>
           </div>
           <button id="btn-quick-play" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm sm:text-base shadow-md transition-transform active:scale-95">
@@ -170,10 +170,10 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
-              <i data-lucide="grid" class="w-4 h-4 text-emerald-600"></i>
-              <span>Pilih Juz Lengkap (1 – 30 Juz)</span>
+              <i data-lucide="book-open-check" class="w-4 h-4 text-emerald-600"></i>
+              <span>Daftar Surat Juz 30 (37 Surat Lengkap)</span>
             </h2>
-            <p class="text-xs text-slate-500">Surat Al-Balad & Al-Fatihah siap offline; surat lain dimuat otomatis dari API Al-Quran.</p>
+            <p class="text-xs text-slate-500">Surat Al-Balad siap offline; seluruh 37 surat Juz 30 dimuat penuh (full ayat) dari API Al-Quran.</p>
           </div>
           <div class="relative w-full sm:w-56">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -181,10 +181,7 @@
           </div>
         </div>
 
-        <!-- 30 Juz Pills -->
-        <div id="juz-grid" class="grid grid-cols-6 sm:grid-cols-10 md:grid-cols-15 gap-1.5">
-          <!-- Populated by JS -->
-        </div>
+
 
         <!-- Surah Cards -->
         <div id="surah-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 pt-1">
@@ -400,70 +397,40 @@
 
     // Catalog of Surahs mapped across Juz 1 - 30 (popular surahs + full Juz 30 + sample across all Juz)
     const SURAH_CATALOG = [
-      { number: 1, name: "Al-Fatihah", ar: "الفاتحة", ayahs: 7, juz: 1, offline: true },
-      { number: 2, name: "Al-Baqarah", ar: "البقرة", ayahs: 286, juz: 1 },
-      { number: 3, name: "Ali 'Imran", ar: "آل عمران", ayahs: 200, juz: 3 },
-      { number: 4, name: "An-Nisa'", ar: "النساء", ayahs: 176, juz: 4 },
-      { number: 5, name: "Al-Ma'idah", ar: "المائدة", ayahs: 120, juz: 6 },
-      { number: 6, name: "Al-An'am", ar: "الأنعام", ayahs: 165, juz: 7 },
-      { number: 7, name: "Al-A'raf", ar: "الأعراف", ayahs: 206, juz: 8 },
-      { number: 8, name: "Al-Anfal", ar: "الأنفال", ayahs: 75, juz: 9 },
-      { number: 9, name: "At-Taubah", ar: "التوبة", ayahs: 129, juz: 10 },
-      { number: 10, name: "Yunus", ar: "يونس", ayahs: 109, juz: 11 },
-      { number: 11, name: "Hud", ar: "هود", ayahs: 123, juz: 12 },
-      { number: 12, name: "Yusuf", ar: "يوسف", ayahs: 111, juz: 12 },
-      { number: 13, name: "Ar-Ra'd", ar: "الرعد", ayahs: 43, juz: 13 },
-      { number: 14, name: "Ibrahim", ar: "إبراهيم", ayahs: 52, juz: 13 },
-      { number: 15, name: "Al-Hijr", ar: "الحجر", ayahs: 99, juz: 14 },
-      { number: 16, name: "An-Nahl", ar: "النحل", ayahs: 128, juz: 14 },
-      { number: 17, name: "Al-Isra'", ar: "الإسراء", ayahs: 111, juz: 15 },
-      { number: 18, name: "Al-Kahf", ar: "الكهف", ayahs: 110, juz: 15 },
-      { number: 19, name: "Maryam", ar: "مريم", ayahs: 98, juz: 16 },
-      { number: 20, name: "Taha", ar: "طه", ayahs: 135, juz: 16 },
-      { number: 21, name: "Al-Anbiya'", ar: "الأنبياء", ayahs: 112, juz: 17 },
-      { number: 22, name: "Al-Hajj", ar: "الحج", ayahs: 78, juz: 17 },
-      { number: 23, name: "Al-Mu'minun", ar: "المؤمنون", ayahs: 118, juz: 18 },
-      { number: 24, name: "An-Nur", ar: "النور", ayahs: 64, juz: 18 },
-      { number: 25, name: "Al-Furqan", ar: "الفرقان", ayahs: 77, juz: 19 },
-      { number: 27, name: "An-Naml", ar: "النمل", ayahs: 93, juz: 19 },
-      { number: 28, name: "Al-Qasas", ar: "القصص", ayahs: 88, juz: 20 },
-      { number: 29, name: "Al-'Ankabut", ar: "العنكبوت", ayahs: 69, juz: 20 },
-      { number: 30, name: "Ar-Rum", ar: "الروم", ayahs: 60, juz: 21 },
-      { number: 31, name: "Luqman", ar: "لقمان", ayahs: 34, juz: 21 },
-      { number: 32, name: "As-Sajdah", ar: "السجدة", ayahs: 30, juz: 21 },
-      { number: 33, name: "Al-Ahzab", ar: "الأحزاب", ayahs: 73, juz: 22 },
-      { number: 36, name: "Yasin", ar: "يس", ayahs: 83, juz: 22 },
-      { number: 37, name: "As-Saffat", ar: "الصافات", ayahs: 182, juz: 23 },
-      { number: 38, name: "Sad", ar: "ص", ayahs: 88, juz: 23 },
-      { number: 39, name: "Az-Zumar", ar: "الزمر", ayahs: 75, juz: 24 },
-      { number: 40, name: "Ghafir", ar: "غافر", ayahs: 85, juz: 24 },
-      { number: 41, name: "Fussilat", ar: "فصلت", ayahs: 54, juz: 24 },
-      { number: 42, name: "Asy-Syura", ar: "الشورى", ayahs: 53, juz: 25 },
-      { number: 44, name: "Ad-Dukhan", ar: "الدخان", ayahs: 59, juz: 25 },
-      { number: 46, name: "Al-Ahqaf", ar: "الأحقاف", ayahs: 35, juz: 26 },
-      { number: 48, name: "Al-Fath", ar: "الفتح", ayahs: 29, juz: 26 },
-      { number: 51, name: "Az-Zariyat", ar: "الذاريات", ayahs: 60, juz: 27 },
-      { number: 55, name: "Ar-Rahman", ar: "الرحمن", ayahs: 78, juz: 27 },
-      { number: 56, name: "Al-Waqi'ah", ar: "الواقعة", ayahs: 96, juz: 27 },
-      { number: 58, name: "Al-Mujadilah", ar: "المجادلة", ayahs: 22, juz: 28 },
-      { number: 59, name: "Al-Hasyr", ar: "الحشر", ayahs: 24, juz: 28 },
-      { number: 67, name: "Al-Mulk", ar: "الملك", ayahs: 30, juz: 29 },
-      { number: 68, name: "Al-Qalam", ar: "القلم", ayahs: 52, juz: 29 },
       { number: 78, name: "An-Naba'", ar: "النبأ", ayahs: 40, juz: 30 },
       { number: 79, name: "An-Nazi'at", ar: "النازعات", ayahs: 46, juz: 30 },
       { number: 80, name: "'Abasa", ar: "عبس", ayahs: 42, juz: 30 },
+      { number: 81, name: "At-Takwir", ar: "التكوير", ayahs: 29, juz: 30 },
+      { number: 82, name: "Al-Infithar", ar: "الإنفطار", ayahs: 19, juz: 30 },
+      { number: 83, name: "Al-Muthaffifin", ar: "المطففين", ayahs: 36, juz: 30 },
+      { number: 84, name: "Al-Insyiqaq", ar: "الإنشقاق", ayahs: 25, juz: 30 },
+      { number: 85, name: "Al-Buruj", ar: "البروج", ayahs: 22, juz: 30 },
+      { number: 86, name: "At-Tariq", ar: "الطارق", ayahs: 17, juz: 30 },
       { number: 87, name: "Al-A'la", ar: "الأعلى", ayahs: 19, juz: 30 },
       { number: 88, name: "Al-Ghasyiyah", ar: "الغاشية", ayahs: 26, juz: 30 },
       { number: 89, name: "Al-Fajr", ar: "الفجر", ayahs: 30, juz: 30 },
       { number: 90, name: "Al-Balad", ar: "البلد", ayahs: 20, juz: 30, offline: true },
       { number: 91, name: "Asy-Syams", ar: "الشمس", ayahs: 15, juz: 30 },
+      { number: 92, name: "Al-Lail", ar: "الليل", ayahs: 21, juz: 30 },
       { number: 93, name: "Ad-Duha", ar: "الضحى", ayahs: 11, juz: 30 },
       { number: 94, name: "Al-Insyirah", ar: "الشرح", ayahs: 8, juz: 30 },
       { number: 95, name: "At-Tin", ar: "التين", ayahs: 8, juz: 30 },
+      { number: 96, name: "Al-'Alaq", ar: "العلق", ayahs: 19, juz: 30 },
       { number: 97, name: "Al-Qadr", ar: "القدر", ayahs: 5, juz: 30 },
+      { number: 98, name: "Al-Bayyinah", ar: "البينة", ayahs: 8, juz: 30 },
       { number: 99, name: "Az-Zalzalah", ar: "الزلزلة", ayahs: 8, juz: 30 },
+      { number: 100, name: "Al-'Adiyat", ar: "العاديات", ayahs: 11, juz: 30 },
+      { number: 101, name: "Al-Qari'ah", ar: "القارعة", ayahs: 11, juz: 30 },
+      { number: 102, name: "At-Takasur", ar: "التكاثر", ayahs: 8, juz: 30 },
       { number: 103, name: "Al-'Asr", ar: "العصر", ayahs: 3, juz: 30 },
+      { number: 104, name: "Al-Humazah", ar: "الهمزة", ayahs: 9, juz: 30 },
+      { number: 105, name: "Al-Fil", ar: "الفيل", ayahs: 5, juz: 30 },
+      { number: 106, name: "Quraisy", ar: "قريش", ayahs: 4, juz: 30 },
+      { number: 107, name: "Al-Ma'un", ar: "الماعون", ayahs: 7, juz: 30 },
       { number: 108, name: "Al-Kautsar", ar: "الكوثر", ayahs: 3, juz: 30 },
+      { number: 109, name: "Al-Kafirun", ar: "الكافرون", ayahs: 6, juz: 30 },
+      { number: 110, name: "An-Nasr", ar: "النصر", ayahs: 3, juz: 30 },
+      { number: 111, name: "Al-Lahab", ar: "المسد", ayahs: 5, juz: 30 },
       { number: 112, name: "Al-Ikhlas", ar: "الإخلاص", ayahs: 4, juz: 30 },
       { number: 113, name: "Al-Falaq", ar: "الفلق", ayahs: 5, juz: 30 },
       { number: 114, name: "An-Nas", ar: "الناس", ayahs: 6, juz: 30 }
@@ -609,33 +576,14 @@
     // 5. HOME RENDERING
     // ==============================
     function renderHome() {
-      // Juz grid 1..30
-      const juzGrid = document.getElementById('juz-grid');
-      juzGrid.innerHTML = '';
-      for (let j = 1; j <= 30; j++) {
-        const btn = document.createElement('button');
-        const active = state.selectedJuz === j;
-        btn.className = `py-1.5 rounded-lg text-xs font-bold border transition-all ${
-          active
-            ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
-            : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-emerald-400'
-        }`;
-        btn.textContent = j;
-        btn.addEventListener('click', () => {
-          state.selectedJuz = j;
-          renderHome();
-        });
-        juzGrid.appendChild(btn);
-      }
-
-      // Surah grid
+      // Surah grid (Juz 30 full 37 surahs)
       const surahGrid = document.getElementById('surah-grid');
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = SURAH_CATALOG.filter(s => {
         if (q) {
           return s.name.toLowerCase().includes(q) || String(s.number) === q;
         }
-        return s.juz === state.selectedJuz;
+        return true;
       });
 
       surahGrid.innerHTML = '';
@@ -705,7 +653,7 @@
           }
           return txt;
         };
-        const ayahs = arData.ayahs.slice(0, 20).map((a, idx) => ({
+        const ayahs = arData.ayahs.map((a, idx) => ({
           n: a.numberInSurah,
           ar: (surahNumber !== 1 && a.numberInSurah === 1) ? stripBismillah(a.text) : a.text,
           id: idData.ayahs[idx] ? idData.ayahs[idx].text : ''
